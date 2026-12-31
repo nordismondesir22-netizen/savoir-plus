@@ -1,0 +1,99 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet"><style>:root{--v:#0b5d3b;--j:#ffcf33;--r:#c8332b;--fond:#f2f7f3;--c:#fff;--t:#10241b}
+@media(prefers-color-scheme:dark){:root{--fond:#0c1a14;--c:#15291f;--t:#eaf3ee}}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--t);font:17px/1.55 system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui;line-height:1.1}h1{font-size:clamp(2.2rem,9vw,4.2rem);margin:.2em 0}
+header{background:var(--v);color:#fff;padding:12px 16px}header b{font-size:1.4rem}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:6px}nav a{color:#fff;padding:8px 10px;white-space:nowrap}
+.bande{height:14px;background:linear-gradient(175deg,var(--v) 40%,var(--j) 40% 70%,var(--r) 70%)}
+main,footer{max-width:760px;margin:auto;padding:16px}
+.bloc{background:var(--c);border-left:6px solid var(--j);padding:14px;margin:12px 0;border-radius:4px}
+button,.btn{font:inherit;font-weight:700;background:var(--v);color:#fff;border:0;border-radius:8px;padding:11px 16px;margin:4px 4px 4px 0;cursor:pointer;display:inline-block;text-decoration:none}
+.choix{display:block;width:100%;text-align:left;background:var(--c);color:var(--t);border:2px solid var(--v)}
+.ok{background:#168a4a;color:#fff}.ko{background:var(--r);color:#fff}
+input,select,textarea{font:inherit;width:100%;padding:10px;margin:4px 0;border:1px solid #789;border-radius:6px}
+li{margin:8px 0}a{color:inherit}
+</style><title>SAVOIR PLUS : quiz de culture générale sur l’Afrique et le Congo</title>
+<meta name="description" content="Quiz gratuits en français : Congo, Afrique, histoire, géographie, sciences, sport et technologie. Défi quotidien et classement.">
+<link rel="canonical" href="https://nordismondesir22-netizen.github.io/savoir-plus/"><meta property="og:title" content="SAVOIR PLUS : le quiz gratuit"><meta property="og:description" content="Testez vos connaissances sur le Congo, l’Afrique et le monde."><meta property="og:url" content="https://nordismondesir22-netizen.github.io/savoir-plus/"><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta name="twitter:card" content="summary"><link rel="manifest" href="manifest.json"><link rel="icon" href="icone.svg"><meta name="theme-color" content="#0b5d3b"></head><body>
+<header><b>SAVOIR PLUS</b><nav><a href="#accueil">Accueil</a><a href="#quiz">Quiz</a><a href="#defi">Défi du jour</a><a href="#classement">Classement</a><a href="#actus">Découvertes</a><a href="#compte">Mon compte</a><a href="#admin">Admin</a></nav></header>
+<div class="bande"></div><p style="text-align:center;margin:8px"><button id="inst" hidden>Installer l’application</button></p><main id="app">Chargement…</main>
+<footer><a href="#infos">À propos, règlement, contact et confidentialité</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>// Les seules lignes à modifier (voir GUIDE.md)
+const CONFIG = {
+  SUPABASE_URL: "https://umvrcrerudwuyxhzphbc.supabase.co",
+  SUPABASE_CLE: "sb_publishable_aYQBpA3p5fl24gpRj3QknA_2LpCnJHh",   // clé « anon » ou « publishable », JAMAIS la clé secrète
+  ADSENSE_ID: ""      // ex. ca-pub-1234567890123456
+};
+const INFOS=`
+<h2>À propos</h2><p>SAVOIR PLUS est une plateforme gratuite de culture générale, pensée au Congo-Brazzaville.</p>
+<h2>Règlement</h2><p>10 points par nouvelle question réussie, 20 points pour chaque question du défi quotidien. Un seul compte par personne. Les points n’ont aucune valeur en argent. La triche entraîne le blocage.</p>
+<h2>Contact</h2><p>WhatsApp : <a href="https://wa.me/242064944136"><b>+242 06 494 41 36</b></a></p>
+<h2>Confidentialité</h2><p>Nous enregistrons votre adresse e-mail, votre pseudo, vos réponses réussies et vos points pour faire fonctionner le jeu. Votre pseudo et vos points sont publics dans le classement. Les données sont hébergées par Supabase. Pour les supprimer, écrivez-nous.</p>
+<p>Lorsque la publicité est activée, Google et ses partenaires utilisent des cookies pour diffuser des annonces selon vos visites. Vous pouvez désactiver la personnalisation dans les <a href="https://adssettings.google.com">paramètres des annonces Google</a>.</p>`;
+const app=document.getElementById('app');
+const CATS=['Afrique','Congo','Histoire','Géographie','Sciences','Sport','Technologie'];
+const e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const $=id=>document.getElementById(id);
+if(CONFIG.ADSENSE_ID){const s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+CONFIG.ADSENSE_ID;document.head.appendChild(s)}
+const db=CONFIG.SUPABASE_URL?supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_CLE):null;
+let moi=null;
+async function ok(p){const {data,error}=await p;if(error){alert('Erreur : '+error.message);throw error}return data}
+async function profil(){const {data}=await db.auth.getSession();moi=data.session?await ok(db.from('profils').select('*').eq('id',data.session.user.id).maybeSingle()):null}
+
+const pages={
+accueil(){app.innerHTML=`<h1>Que savez-vous vraiment ?</h1><p>Des quiz gratuits sur le Congo, l’Afrique et le monde.</p><a class="btn" href="#defi">Relever le défi du jour</a><h2>Choisir un thème</h2>${CATS.map(c=>`<button data-c="${c}">${c}</button>`).join('')}`;
+ app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>jouer(b.dataset.c,false))},
+quiz(){jouer('',false)},
+defi(){jouer('',true)},
+async classement(){const l=await ok(db.rpc('classement'));app.innerHTML='<h2>Classement</h2>'+(l.length?'<ol>'+l.map(j=>`<li>${e(j.pseudo)} : <b>${j.points} points</b></li>`).join('')+'</ol>':'<p>Personne n’est encore classé. Jouez pour prendre la première place.</p>')},
+async actus(){const l=await ok(db.from('actus').select('*').order('cree',{ascending:false}).limit(30));app.innerHTML='<h2>Actualités et découvertes</h2>'+l.map(a=>`<article class="bloc"><h3>${e(a.titre)}</h3><p style="white-space:pre-line">${e(a.texte)}</p><small>${new Date(a.cree).toLocaleDateString('fr-FR')}</small></article>`).join('')},
+compte(){if(moi){app.innerHTML=`<h2>${e(moi.pseudo)}</h2><p class="bloc">${moi.points} points</p><button id="out">Se déconnecter</button>`;$('out').onclick=async()=>{await db.auth.signOut();route()};return}
+ app.innerHTML='<h2>Mon compte</h2><input id="ps" placeholder="Pseudo (inscription)" maxlength="24"><input id="em" type="email" placeholder="E-mail"><input id="mp" type="password" placeholder="Mot de passe (6 caractères minimum)"><button id="in">Se connecter</button><button id="up">Créer mon compte</button><p><a href="#infos">Règlement et confidentialité</a></p>';
+ const id=()=>({email:$('em').value,password:$('mp').value});
+ $('in').onclick=async()=>{await ok(db.auth.signInWithPassword(id()));route()};
+ $('up').onclick=async()=>{await ok(db.auth.signUp({...id(),options:{data:{pseudo:$('ps').value}}}));route()}},
+async admin(){if(!moi?.admin){app.innerHTML='<p>Espace réservé à l’administrateur. Connectez-vous avec votre compte.</p>';return}
+ const [qs,us,as]=await Promise.all([ok(db.from('questions').select('*').order('id',{ascending:false}).limit(1000)),ok(db.from('profils').select('*').order('points',{ascending:false}).limit(200)),ok(db.from('actus').select('*').order('cree',{ascending:false}))]);
+ app.innerHTML=`<h2>Administration</h2><div class="bloc"><h3 id="tq">Ajouter une question</h3><select id="cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="q" placeholder="Question">${['Bonne réponse','Fausse réponse 1','Fausse réponse 2','Fausse réponse 3'].map((p,i)=>`<input id="c${i}" placeholder="${p}">`).join('')}<button id="sq">Enregistrer la question</button></div>
+ <div class="bloc"><h3>Publier une découverte</h3><input id="ti" placeholder="Titre"><textarea id="tx" rows="5" placeholder="Texte"></textarea><button id="sa">Publier</button>${as.map(a=>`<p>${e(a.titre)} <button data-da="${a.id}">Supprimer</button></p>`).join('')}</div>
+ <h3>Joueurs (${us.length})</h3>${us.map(u=>`<p>${e(u.pseudo)}, ${u.points} pts <button data-u="${u.id}">${u.bloque?'Débloquer':'Bloquer'}</button></p>`).join('')}
+ <h3>Questions (${qs.length})</h3>${qs.map(q=>`<p>${e(q.question)} <button data-m="${q.id}">Modifier</button><button data-d="${q.id}">Supprimer</button></p>`).join('')}`;
+ let edit=null;const on=(a,f)=>app.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(b.dataset[a]));
+ $('sq').onclick=async()=>{const r={categorie:$('cat').value,question:$('q').value.trim(),choix:[0,1,2,3].map(i=>$('c'+i).value.trim())};if(!r.question||new Set(r.choix.filter(Boolean)).size<4)return alert('Remplissez la question et 4 réponses différentes.');await ok(edit?db.from('questions').update(r).eq('id',edit):db.from('questions').insert(r));route()};
+ $('sa').onclick=async()=>{if(!$('ti').value||!$('tx').value)return;await ok(db.from('actus').insert({titre:$('ti').value,texte:$('tx').value}));route()};
+ on('m',i=>{const q=qs.find(x=>x.id==i);edit=q.id;$('tq').textContent='Modifier la question';$('cat').value=q.categorie;$('q').value=q.question;q.choix.forEach((c,k)=>$('c'+k).value=c);$('tq').scrollIntoView()});
+ on('d',async i=>{if(confirm('Supprimer cette question ?')){await ok(db.from('questions').delete().eq('id',i));route()}});
+ on('da',async i=>{if(confirm('Supprimer cet article ?')){await ok(db.from('actus').delete().eq('id',i));route()}});
+ on('u',async i=>{await ok(db.from('profils').update({bloque:!us.find(u=>u.id===i).bloque}).eq('id',i));route()})}
+};
+
+async function jouer(cat,defi){
+ const page=location.hash,l=await ok(db.rpc('quiz',{cat,defi}));let n=0,bons=0,pts=0;
+ (function suite(){
+  if(location.hash!==page)return;
+  const q=l[n];
+  if(!q){app.innerHTML=`<h2>${bons} bonne(s) réponse(s) sur ${l.length}</h2><p>${moi?`Vous gagnez ${pts} points.`:'Créez un compte pour enregistrer vos points.'}</p><button id="pa">Partager mon score</button> <a class="btn" href="#classement">Voir le classement</a>`;
+   $('pa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent(`J’ai eu ${bons}/${l.length} sur SAVOIR PLUS. Fais mieux ! ${location.origin}`));return}
+  app.innerHTML=`<p>${defi?'Défi du jour':e(q.categorie)} : question ${n+1} sur ${l.length}</p><h2>${e(q.question)}</h2>${q.choix.map(c=>`<button class="choix">${e(c)}</button>`).join('')}<div id="suite"></div>`;
+  const bs=[...app.querySelectorAll('.choix')];
+  bs.forEach((b,i)=>b.onclick=async()=>{bs.forEach(x=>x.disabled=true);const r=await ok(db.rpc('repondre',{qid:q.id,rep:q.choix[i],defi}));
+   bs[q.choix.indexOf(r.bonne)].classList.add('ok');if(r.juste)bons++;else b.classList.add('ko');pts+=r.gain;
+   $('suite').innerHTML=`<p>${r.juste?'Bonne réponse.':'Raté. La bonne réponse est en vert.'}</p><button id="nx">Continuer</button>`;$('nx').onclick=()=>{n++;suite()}})
+ })()
+}
+async function route(){
+ if(location.hash==='#infos'){app.innerHTML=INFOS;return}
+ if(!db){app.innerHTML='<h2>Site à connecter</h2><p>Ajoutez vos clés Supabase dans config.js (voir GUIDE.md).</p>';return}
+ await profil();(pages[location.hash.slice(1)]||pages.accueil)()
+}
+onhashchange=route;
+document.querySelector('nav').onclick=ev=>{if(ev.target.getAttribute('href')===location.hash)route()};
+route();
+</script><script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+let invite;const bi=document.getElementById('inst');
+addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();invite=ev;bi.hidden=false});
+bi.onclick=async()=>{bi.hidden=true;await invite.prompt()};
+addEventListener('appinstalled',()=>bi.hidden=true);
+</script></body></html>
